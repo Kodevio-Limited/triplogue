@@ -7,6 +7,7 @@ import type { UserRole } from "@/models/User";
  * Used by src/middleware.ts and extended by src/auth.ts.
  */
 export const authConfig: NextAuthConfig = {
+  trustHost: true,
   pages: {
     signIn: "/login",
   },

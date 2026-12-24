@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { uploadImageBuffer } from "@/lib/cloudinary";
 
+export const runtime = "nodejs";
+
 const ALLOWED_TYPES = new Set([
   "image/jpeg",
   "image/png",
@@ -25,7 +27,12 @@ export async function POST(request: Request) {
         ? (formData.get("folder") as string)
         : "triplogue/stories";
 
-    if (!(file instanceof File)) {
+    // Avoid `instanceof File` because global `File` is undefined in Node.js 18
+    if (
+      !file ||
+      typeof file === "string" ||
+      typeof file.arrayBuffer !== "function"
+    ) {
       return NextResponse.json(
         { error: "No image file provided" },
         { status: 400 }

@@ -11,21 +11,34 @@ import {
   AlertTriangle,
   CheckCircle2,
   Wallet,
+  Eye,
+  MapPin,
 } from "lucide-react";
 import type { BudgetTag, IGalleryItem } from "@/models/Story";
 import type { SerializedStory } from "@/types/story";
 import { submitStorySchema } from "@/lib/validations/story";
-import { cn, formatCurrency } from "@/lib/utils";
+import { BUDGET_TAG_META, cn, formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { TiptapEditor } from "@/components/editor/TiptapEditor";
 import {
   CoverImageUploader,
   GalleryUploader,
 } from "@/components/editor/ImageUploader";
+import { RatingBreakdown } from "@/components/stories/RatingBreakdown";
+import { ExpenseTable } from "@/components/stories/ExpenseTable";
+import { TravelTips } from "@/components/stories/TravelTips";
+import { StoryGallery } from "@/components/stories/StoryGallery";
 
 interface StoryFormProps {
   initialStory?: SerializedStory;
@@ -92,6 +105,7 @@ export function StoryForm({ initialStory }: StoryFormProps) {
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [autoSaveStatus, setAutoSaveStatus] = useState<string>("");
+  const [showPreview, setShowPreview] = useState(false);
 
   const hasMountedRef = useRef(false);
   const draftKey = `triplogue_draft_${initialStory?._id ?? "new"}`;
@@ -333,7 +347,15 @@ export function StoryForm({ initialStory }: StoryFormProps) {
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setShowPreview(true)}
+          >
+            <Eye className="h-4 w-4" />
+            Live Preview
+          </Button>
           {!isEditingApproved && (
             <Button
               type="button"
@@ -604,6 +626,84 @@ export function StoryForm({ initialStory }: StoryFormProps) {
           </div>
         </CardContent>
       </Card>
+
+      {/* Live Preview Modal */}
+      <Dialog open={showPreview} onOpenChange={setShowPreview}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader className="pr-6">
+            <DialogTitle>Live Story Preview</DialogTitle>
+            <DialogDescription>
+              This is how your story will appear to readers once approved and
+              published.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-8 py-2">
+            <header className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {location && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1 font-medium text-foreground">
+                    <MapPin className="h-3.5 w-3.5 text-accent" />
+                    {location}
+                  </span>
+                )}
+                <span
+                  className={cn(
+                    "inline-flex items-center rounded-full border px-3 py-1 font-medium",
+                    BUDGET_TAG_META[expenses.budgetTag].badgeClass
+                  )}
+                >
+                  {BUDGET_TAG_META[expenses.budgetTag].label} •{" "}
+                  {formatCurrency(totalExpense)}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 font-semibold text-amber-800">
+                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+                  {overallRating.toFixed(1)} / 5
+                </span>
+              </div>
+
+              <h2 className="font-serif text-3xl font-bold leading-tight tracking-tight text-foreground">
+                {title || "Untitled Travel Story"}
+              </h2>
+            </header>
+
+            {coverImage && (
+              <div className="overflow-hidden rounded-2xl border bg-stone-100">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={coverImage}
+                  alt={title || "Cover preview"}
+                  className="max-h-[420px] w-full object-cover"
+                />
+              </div>
+            )}
+
+            {content ? (
+              <div
+                className="prose prose-stone max-w-none prose-headings:font-serif prose-blockquote:border-l-accent"
+                dangerouslySetInnerHTML={{ __html: content }}
+              />
+            ) : (
+              <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                Start writing your travel journal to see it previewed here.
+              </p>
+            )}
+
+            <StoryGallery gallery={gallery} />
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <RatingBreakdown
+                ratings={{ ...ratings, overall: overallRating }}
+              />
+              <ExpenseTable
+                expenses={{ ...expenses, total: totalExpense }}
+              />
+            </div>
+
+            <TravelTips tips={tips} />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

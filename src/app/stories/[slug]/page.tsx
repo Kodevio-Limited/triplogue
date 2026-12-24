@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, Clock, MapPin, Star } from "lucide-react";
+import { auth } from "@/auth";
 import { connectDB } from "@/lib/db";
 import { Story } from "@/models/Story";
-import "@/models/User";
-import { serializeStory } from "@/lib/serialize";
+import { Comment } from "@/models/Comment";
+import { User } from "@/models/User";
+import { serializeComment, serializeStory } from "@/lib/serialize";
 import { sanitizeRichText } from "@/lib/sanitize";
 import {
   BUDGET_TAG_META,
@@ -21,6 +23,9 @@ import { TravelTips } from "@/components/stories/TravelTips";
 import { StoryGallery } from "@/components/stories/StoryGallery";
 import { StoryPosterExport } from "@/components/stories/StoryPosterExport";
 import { ShareStoryModal } from "@/components/stories/ShareStoryModal";
+import { StoryEngagementBar } from "@/components/stories/StoryEngagementBar";
+import { StoryComments } from "@/components/stories/StoryComments";
+import { RelatedStories } from "@/components/stories/RelatedStories";
 
 export const dynamic = "force-dynamic";
 
@@ -101,6 +106,69 @@ export default async function StoryDetailPage({
   }
 
   const story = serializeStory(doc);
+  const session = await auth();
+  const currentUserId = session?.user?.id;
+
+  const [commentDocs, currentUserDoc, relatedDocs] = await Promise.all([
+    Comment.find({ storyId: doc._id })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .populate("authorId", "name image")
+      .lean(),
+    currentUserId
+      ? User.findById(currentUserId).select("savedStories").lean()
+      : Promise.resolve(null),
+    Story.find({
+      status: "approved",
+      _id: { $ne: doc._id },
+      $or: [
+        ...(story.location
+          ? [
+              {
+                location: {
+                  $regex: story.location.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+                  $options: "i",
+                },
+              },
+            ]
+          : []),
+        { "expenses.budgetTag": story.expenses.budgetTag },
+      ],
+    })
+      .sort({ "ratings.overall": -1, createdAt: -1 })
+      .limit(3)
+      .populate("authorId", "name image")
+      .lean(),
+  ]);
+
+  let finalRelatedDocs = relatedDocs;
+  if (finalRelatedDocs.length < 3) {
+    const excludeIds = [doc._id, ...finalRelatedDocs.map((d) => d._id)];
+    const fallbackDocs = await Story.find({
+      status: "approved",
+      _id: { $nin: excludeIds },
+    })
+      .sort({ createdAt: -1 })
+      .limit(3 - finalRelatedDocs.length)
+      .populate("authorId", "name image")
+      .lean();
+    finalRelatedDocs = [...finalRelatedDocs, ...fallbackDocs];
+  }
+
+  const initialLiked = Boolean(
+    currentUserId &&
+      Array.isArray(doc.likes) &&
+      doc.likes.some((uid) => String(uid) === currentUserId)
+  );
+  const initialSaved = Boolean(
+    currentUserDoc &&
+      Array.isArray(currentUserDoc.savedStories) &&
+      currentUserDoc.savedStories.some((sid) => String(sid) === story._id)
+  );
+
+  const comments = commentDocs.map(serializeComment);
+  const relatedStories = finalRelatedDocs.map(serializeStory);
+
   const safeHtml = sanitizeRichText(story.content);
   const budgetMeta = BUDGET_TAG_META[story.expenses.budgetTag];
   const readingTime = getReadingTime(story.content);
@@ -204,6 +272,28 @@ export default async function StoryDetailPage({
 
       {/* Quick Travel Tips */}
       <TravelTips tips={story.tips} />
+
+      {/* Like / Helpful & Bookmark Bar */}
+      <StoryEngagementBar
+        storyId={story._id}
+        initialLiked={initialLiked}
+        initialLikesCount={story.likesCount}
+        initialSaved={initialSaved}
+        commentsCount={comments.length}
+        isSignedIn={Boolean(currentUserId)}
+      />
+
+      {/* Comments & Traveler Q&A */}
+      <StoryComments
+        storyId={story._id}
+        storyAuthorId={story.authorId}
+        initialComments={comments}
+        currentUserId={currentUserId}
+        isAdmin={session?.user?.role === "admin"}
+      />
+
+      {/* Related Stories */}
+      <RelatedStories stories={relatedStories} location={story.location} />
     </article>
   );
 }

@@ -1,12 +1,20 @@
 import Link from "next/link";
-import { PenLine, FileText, Clock, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  PenLine,
+  FileText,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  Bookmark,
+} from "lucide-react";
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/db";
 import { Story } from "@/models/Story";
-import "@/models/User";
+import { User } from "@/models/User";
 import { serializeStory } from "@/lib/serialize";
 import { Button } from "@/components/ui/button";
 import { MyStoriesTable } from "@/components/dashboard/MyStoriesTable";
+import { StoryCard } from "@/components/stories/StoryCard";
 
 export const dynamic = "force-dynamic";
 
@@ -14,12 +22,25 @@ export default async function DashboardPage() {
   const session = await auth();
   await connectDB();
 
-  const docs = await Story.find({ authorId: session!.user.id })
-    .sort({ updatedAt: -1 })
-    .populate("authorId", "name email image")
-    .lean();
+  const [docs, currentUser] = await Promise.all([
+    Story.find({ authorId: session!.user.id })
+      .sort({ updatedAt: -1 })
+      .populate("authorId", "name email image")
+      .lean(),
+    User.findById(session!.user.id).select("savedStories").lean(),
+  ]);
+
+  const savedIds = currentUser?.savedStories ?? [];
+  const savedDocs =
+    savedIds.length > 0
+      ? await Story.find({ _id: { $in: savedIds }, status: "approved" })
+          .sort({ createdAt: -1 })
+          .populate("authorId", "name image")
+          .lean()
+      : [];
 
   const stories = docs.map(serializeStory);
+  const savedStories = savedDocs.map(serializeStory);
 
   const counts = {
     draft: stories.filter((s) => s.status === "draft").length,
@@ -86,6 +107,37 @@ export default async function DashboardPage() {
       </div>
 
       <MyStoriesTable initialStories={stories} />
+
+      {/* Saved / Bookmarked Trips */}
+      <section className="space-y-4 border-t border-border/80 pt-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
+              <Bookmark className="h-5 w-5 text-accent" />
+              Saved Trips
+            </h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Stories you bookmarked to plan your future journeys.
+            </p>
+          </div>
+          <span className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold">
+            {savedStories.length}
+          </span>
+        </div>
+
+        {savedStories.length === 0 ? (
+          <div className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">
+            No saved trips yet. Click <strong>Save Trip</strong> on any story
+            page to bookmark it here.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {savedStories.map((story, idx) => (
+              <StoryCard key={story._id} story={story} index={idx} />
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

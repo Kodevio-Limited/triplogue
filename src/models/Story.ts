@@ -68,6 +68,7 @@ export interface IStory extends Document {
   hasPendingEdit: boolean;
   pendingEdit?: IPendingEdit | null;
   editFeedback?: string;
+  likes: mongoose.Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -267,6 +268,10 @@ const StorySchema = new Schema<IStory>(
       trim: true,
       maxlength: [1000, "Edit feedback cannot exceed 1000 characters"],
       default: "",
+    },
+    likes: {
+      type: [{ type: Schema.Types.ObjectId, ref: "User" }],
+      default: [],
     },
   },
   {

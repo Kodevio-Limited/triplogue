@@ -44,8 +44,18 @@ export interface SerializedStory {
   hasPendingEdit: boolean;
   pendingEdit?: SerializedPendingEdit | null;
   editFeedback?: string;
+  likesCount: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SerializedComment {
+  _id: string;
+  storyId: string;
+  authorId: string;
+  author?: SerializedAuthor;
+  content: string;
+  createdAt: string;
 }
 
 export type { BudgetTag, StoryStatus };

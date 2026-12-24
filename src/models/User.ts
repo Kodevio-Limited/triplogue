@@ -10,6 +10,9 @@ export interface IUser extends Document {
   password?: string;
   image?: string;
   role: UserRole;
+  savedStories: mongoose.Types.ObjectId[];
+  resetPasswordToken?: string;
+  resetPasswordExpires?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -43,6 +46,18 @@ const UserSchema = new Schema<IUser>(
       type: String,
       enum: USER_ROLES,
       default: "user",
+    },
+    savedStories: {
+      type: [{ type: Schema.Types.ObjectId, ref: "Story" }],
+      default: [],
+    },
+    resetPasswordToken: {
+      type: String,
+      select: false,
+    },
+    resetPasswordExpires: {
+      type: Date,
+      select: false,
     },
   },
   {

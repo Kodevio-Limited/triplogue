@@ -207,7 +207,16 @@ export const storyFilterSchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).optional().default(12),
 });
 
+export const createCommentSchema = z.object({
+  content: z
+    .string()
+    .trim()
+    .min(2, "Comment must be at least 2 characters")
+    .max(1000, "Comment cannot exceed 1000 characters"),
+});
+
 export type SubmitStoryInput = z.infer<typeof submitStorySchema>;
 export type DraftStoryInput = z.infer<typeof draftStorySchema>;
 export type StoryPayloadInput = z.infer<typeof storyPayloadSchema>;
 export type StoryFilterInput = z.infer<typeof storyFilterSchema>;
+export type CreateCommentInput = z.infer<typeof createCommentSchema>;

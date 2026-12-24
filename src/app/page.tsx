@@ -100,12 +100,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           Curated Travel Journals &amp; Transparent Budgets
         </span>
         <h1 className="font-serif text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-          Real journeys, honest costs, and stories worth retelling.
+          Real moments, journeys, and lessons worth sharing.
         </h1>
         <p className="mx-auto max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          Explore community-vetted travelogues from Bandarban to Cox&apos;s
-          Bazar and beyond—complete with real expense tables, multi-category
-          ratings, and local tips.
+          Every experience has a stroy worth telling.  A collection of real life moments,  journeies and lessons that stays with us.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Button variant="accent" size="lg" asChild>

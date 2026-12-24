@@ -1,4 +1,8 @@
-import type { SerializedAuthor, SerializedStory } from "@/types/story";
+import type {
+  SerializedAuthor,
+  SerializedComment,
+  SerializedStory,
+} from "@/types/story";
 
 type RawAuthor = {
   _id?: { toString(): string } | string;
@@ -68,6 +72,7 @@ type RawStory = {
     submittedAt?: Date | string;
   } | null;
   editFeedback?: string;
+  likes?: Array<{ toString(): string } | string>;
   createdAt?: Date | string;
   updatedAt?: Date | string;
 };
@@ -163,11 +168,48 @@ export function serializeStory(doc: RawStory): SerializedStory {
         }
       : null,
     editFeedback: doc.editFeedback ?? "",
+    likesCount: Array.isArray(doc.likes) ? doc.likes.length : 0,
     createdAt: doc.createdAt
       ? new Date(doc.createdAt).toISOString()
       : new Date().toISOString(),
     updatedAt: doc.updatedAt
       ? new Date(doc.updatedAt).toISOString()
+      : new Date().toISOString(),
+  };
+}
+
+type RawComment = {
+  _id: { toString(): string } | string;
+  storyId: { toString(): string } | string;
+  authorId: { toString(): string } | string | RawAuthor;
+  content: string;
+  createdAt?: Date | string;
+};
+
+export function serializeComment(doc: RawComment): SerializedComment {
+  const isPopulated =
+    typeof doc.authorId === "object" &&
+    doc.authorId !== null &&
+    "name" in doc.authorId;
+
+  const author: SerializedAuthor | undefined = isPopulated
+    ? {
+        _id: String((doc.authorId as RawAuthor)._id ?? ""),
+        name: (doc.authorId as RawAuthor).name ?? "Traveler",
+        image: (doc.authorId as RawAuthor).image ?? "",
+      }
+    : undefined;
+
+  return {
+    _id: String(doc._id),
+    storyId: String(doc.storyId),
+    authorId: isPopulated
+      ? String((doc.authorId as RawAuthor)._id ?? "")
+      : String(doc.authorId),
+    author,
+    content: doc.content,
+    createdAt: doc.createdAt
+      ? new Date(doc.createdAt).toISOString()
       : new Date().toISOString(),
   };
 }

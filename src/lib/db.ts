@@ -42,6 +42,7 @@ export async function connectDB(): Promise<typeof mongoose> {
     if (MONGODB_URI.startsWith("mongodb+srv://")) {
       try {
         dns.setServers(["8.8.8.8", "1.1.1.1"]);
+        dns.promises.setServers(["8.8.8.8", "1.1.1.1"]);
       } catch {
         // Fallback to system DNS if overriding is not permitted
       }

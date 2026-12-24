@@ -9,21 +9,27 @@ export function Footer() {
           <Compass className="h-4 w-4 text-accent" />
           <span className="font-serif font-semibold">TripLogue</span>
           <span className="text-muted-foreground">
-            — Honest travel stories & real budgets.
+            - Honest travel stories & real budgets.
           </span>
         </div>
-        <div className="flex items-center gap-5">
-          <Link href="/" className="hover:text-foreground">
-            Explore
-          </Link>
-          <Link href="/dashboard/new" className="hover:text-foreground">
-            Write a Story
-          </Link>
-          <Link href="/dashboard" className="hover:text-foreground">
-            Dashboard
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-5">
+            <Link href="/" className="hover:text-foreground">
+              Explore
+            </Link>
+            <Link href="/dashboard/new" className="hover:text-foreground">
+              Write a Story
+            </Link>
+            <Link href="/dashboard" className="hover:text-foreground">
+              Dashboard
+            </Link>
+            <Link href="/privacy" className="hover:text-foreground">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-foreground">
+              Terms of Service
+            </Link>
+          </div>
         </div>
-      </div>
     </footer>
   );
 }
